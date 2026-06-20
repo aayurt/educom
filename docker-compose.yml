@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16
+    container_name: educom-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: newpassword123
+      POSTGRES_DB: educom
+    ports:
+      - "5432:5432"
+    volumes:
+      - educom_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: educom-backend
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_URL: postgres://postgres:newpassword123@db:5432/educom?sslmode=disable
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+    container_name: educom-frontend
+    environment:
+      API_BASE_URL: http://backend:8080
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  educom_pgdata:
