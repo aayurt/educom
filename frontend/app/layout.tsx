@@ -29,13 +29,13 @@ export default function RootLayout({
   return (
 		<html lang="en">
 			<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-				<div className="min-h-screen bg-background text-foreground">
-					<SiteHeader />
-					<main className="mx-auto w-full max-w-6xl px-4 py-10">
-						{children}
-					</main>
-					<SiteFooter />
-				</div>
+			<div className="flex min-h-screen flex-col bg-background text-foreground">
+				<SiteHeader />
+				<main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+					{children}
+				</main>
+				<SiteFooter />
+			</div>
 			</body>
 		</html>
   );
