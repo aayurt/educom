@@ -1,7 +1,10 @@
 package controllers
 
 import (
+	"encoding/csv"
+	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/Keneandita/educom-backend/internal/models"
@@ -26,6 +29,46 @@ type adminQuestionUpdateRequest struct {
 	Text    *string            `json:"text"`
 	Type    *string            `json:"type"`
 	Choices []adminChoiceInput `json:"choices"`
+}
+
+func AdminExamQuestionsExportCSV(db *gorm.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		examID, err := uuid.Parse(c.Param("id"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "invalid exam id"})
+			return
+		}
+
+		var questions []models.Question
+		if err := db.Where("exam_id = ?", examID).Preload("Choices", func(db *gorm.DB) *gorm.DB {
+			return db.Order("\"order\" asc")
+		}).Order("created_at asc").Find(&questions).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "failed to load questions"})
+			return
+		}
+
+		c.Header("Content-Type", "text/csv; charset=utf-8")
+		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="exam-%s-questions-export.csv"`, examID.String()))
+
+		writer := csv.NewWriter(c.Writer)
+		writer.Write([]string{"text", "type", "choices", "correct"})
+
+		for _, q := range questions {
+			choiceParts := make([]string, len(q.Choices))
+			correctIdx := make([]string, 0)
+			for i, ch := range q.Choices {
+				choiceParts[i] = ch.Text
+				if ch.IsCorrect {
+					correctIdx = append(correctIdx, strconv.Itoa(i+1))
+				}
+			}
+			choices := strings.Join(choiceParts, "|")
+			correct := strings.Join(correctIdx, "|")
+
+			writer.Write([]string{q.Text, q.Type, choices, correct})
+		}
+		writer.Flush()
+	}
 }
 
 func AdminExamQuestionsCreate(db *gorm.DB) gin.HandlerFunc {

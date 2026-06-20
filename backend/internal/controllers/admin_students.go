@@ -1,8 +1,10 @@
 package controllers
 
 import (
+	"encoding/csv"
 	"net/http"
 	"net/mail"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,6 +41,34 @@ type adminStudentUpdateRequest struct {
 	FullName   *string `json:"fullName"`
 	Year       *int    `json:"year"`
 	Department *string `json:"department"`
+}
+
+func AdminStudentsExportCSV(db *gorm.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var students []models.Student
+		if err := db.Preload("User").Order("created_at desc").Find(&students).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "failed to load students"})
+			return
+		}
+
+		c.Header("Content-Type", "text/csv; charset=utf-8")
+		c.Header("Content-Disposition", `attachment; filename="students-export.csv"`)
+
+		writer := csv.NewWriter(c.Writer)
+		writer.Write([]string{"username", "email", "password", "fullName", "year", "department"})
+
+		for _, s := range students {
+			writer.Write([]string{
+				s.User.Username,
+				s.User.Email,
+				"",
+				s.FullName,
+				strconv.Itoa(s.Year),
+				s.Department,
+			})
+		}
+		writer.Flush()
+	}
 }
 
 func AdminStudentsList(db *gorm.DB) gin.HandlerFunc {

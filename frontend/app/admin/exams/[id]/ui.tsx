@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { UploadIcon } from "lucide-react";
+import { DownloadIcon, UploadIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,7 @@ export function ExamEditorClient({ examId, initial }: { examId: string; initial:
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
+  const [exportBusy, setExportBusy] = useState(false);
 
   const [report, setReport] = useState<Report | null>(null);
 
@@ -157,6 +158,31 @@ export function ExamEditorClient({ examId, initial }: { examId: string; initial:
   }
 
   const questionCount = useMemo(() => data.questions.length, [data.questions.length]);
+
+  async function downloadQuestionsCSV() {
+    setExportBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/exams/${examId}/questions/export`, { cache: "no-store" });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || "Failed to export questions");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `exam-${examId}-questions-export.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e, "Failed to export questions"));
+    } finally {
+      setExportBusy(false);
+    }
+  }
 
   return (
     <div className="grid gap-6">
@@ -458,6 +484,10 @@ export function ExamEditorClient({ examId, initial }: { examId: string; initial:
             >
               <UploadIcon className="size-4" />
               {importBusy ? "Importing..." : "Import"}
+            </Button>
+            <Button type="button" variant="outline" disabled={exportBusy} onClick={downloadQuestionsCSV}>
+              <DownloadIcon className="size-4" />
+              {exportBusy ? "Exporting..." : "Export CSV"}
             </Button>
           </div>
         </CardContent>

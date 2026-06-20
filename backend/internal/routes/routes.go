@@ -29,11 +29,13 @@ func Register(r *gin.Engine, db *gorm.DB, jwtSecret string) {
 	admin.GET("/exams/:id/report", controllers.AdminExamReport(db))
 
 	admin.GET("/students", controllers.AdminStudentsList(db))
+	admin.GET("/students/export", controllers.AdminStudentsExportCSV(db))
 	admin.POST("/students", controllers.AdminStudentsCreate(db))
 	admin.POST("/students/import", controllers.AdminStudentsImportCSV(db))
 	admin.PUT("/students/:id", controllers.AdminStudentsUpdate(db))
 	admin.DELETE("/students/:id", controllers.AdminStudentsDelete(db))
 
+	admin.GET("/exams/:id/questions/export", controllers.AdminExamQuestionsExportCSV(db))
 	admin.POST("/exams/:id/questions", controllers.AdminExamQuestionsCreate(db))
 	admin.POST("/exams/:id/questions/import", controllers.AdminExamQuestionsImportCSV(db))
 	admin.PUT("/questions/:id", controllers.AdminQuestionsUpdate(db))

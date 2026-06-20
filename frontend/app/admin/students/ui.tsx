@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { DownloadIcon } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -162,8 +164,30 @@ export function AdminStudentsClient() {
 
   function formatDateTime(value: string): string {
     const ms = Date.parse(value);
-    if (!Number.isFinite(ms) || ms <= 0) return "—";
+    if (!Number.isFinite(ms) || ms <= 0) return "\u2014";
     return new Date(ms).toLocaleString();
+  }
+
+  async function downloadStudentsCSV() {
+    try {
+      setError(null);
+      const res = await fetch("/api/admin/students/export", { cache: "no-store" });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || "Failed to export students");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "students-export.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e, "Failed to export students"));
+    }
   }
   const deleteTarget = useMemo(
     () => (deleteStudentId ? students.find((s) => s.id === deleteStudentId) ?? null : null),
@@ -507,6 +531,10 @@ export function AdminStudentsClient() {
               }}
             >
               Clear
+            </Button>
+            <Button type="button" variant="outline" onClick={downloadStudentsCSV}>
+              <DownloadIcon className="size-4" />
+              Export CSV
             </Button>
           </div>
 

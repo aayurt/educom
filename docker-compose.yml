@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:16
     container_name: educom-db
+    mem_limit: 256m
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: newpassword123
@@ -16,6 +17,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: educom-backend
+    mem_limit: 128m
     env_file:
       - ./backend/.env
     environment:
@@ -32,6 +34,7 @@ services:
       args:
         NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
     container_name: educom-frontend
+    mem_limit: 256m
     environment:
       API_BASE_URL: http://backend:8080
     env_file:
